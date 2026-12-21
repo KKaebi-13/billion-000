@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -64,5 +64,5 @@ class AuthClient(AuthGateway):
             access_token=str(access_token),
             token_type=str(token_type),
             expires_in=int(expires_in),
-            issued_at=datetime.now(timezone.UTC),
+            issued_at=datetime.now(UTC),
         )
