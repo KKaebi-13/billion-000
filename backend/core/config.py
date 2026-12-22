@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
+from backend.core.masking import conceal
+
 
 @dataclass(frozen=True)
 class TossApiConfig:
@@ -13,15 +15,11 @@ class TossApiConfig:
     def __repr__(self) -> str:
         return (
             "TossApiConfig("
-            f"client_id={self.conceal(self.client_id)}, "
-            f"client_secret={self.conceal(self.client_secret)}, "
+            f"client_id={conceal(self.client_id)}, "
+            f"client_secret={conceal(self.client_secret)}, "
             f"base_url='{self.base_url}'"
             ")"
         )
-
-    # client_id와 client_secret은 민감 데이터이므로 글자 수만 출력
-    def conceal(self, sensitive_data: str) -> str:
-        return f"{len(sensitive_data)}자"
 
 
 def load_toss_config() -> TossApiConfig:

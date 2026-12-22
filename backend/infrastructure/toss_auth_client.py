@@ -7,7 +7,7 @@ from backend.domain.entities.token import Token
 from backend.domain.gateways.auth_gateway import AuthGateway
 
 
-class AuthClient(AuthGateway):
+class TossAuthClient(AuthGateway):
     ENDPOINT = "/oauth2/token"
 
     def __init__(self, config: TossApiConfig, timeout_seconds: float = 10.0) -> None:
@@ -53,8 +53,11 @@ class AuthClient(AuthGateway):
         # Response body handling
         try:
             payload = response.json()
-        except RuntimeError as exc:
-            raise RuntimeError(f"[파싱 실패] 내용: {exc}") from exc
+        except ValueError as exc:
+            raise ValueError(f"[파싱 실패] 내용: {exc}") from exc
+
+        if not isinstance(payload, dict):
+            raise TypeError(f"[파싱 실패] 잘못된 응답 형식: {type(payload).__name__}")
 
         token = payload.get("access_token")
         token_type = payload.get("token_type", "Bearer")
