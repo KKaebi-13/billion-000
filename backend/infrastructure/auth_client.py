@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 import httpx
 
 from backend.core.config import TossApiConfig
-from backend.domain.entities.token import AccessToken
+from backend.domain.entities.token import Token
 from backend.domain.gateways.auth_gateway import AuthGateway
 
 
@@ -14,7 +14,7 @@ class AuthClient(AuthGateway):
         self._config = config
         self._timeout_seconds = timeout_seconds
 
-    async def issue_token(self) -> AccessToken:
+    async def issue_token(self) -> Token:
         url = f"{self._config.base_url}{self.ENDPOINT}"
 
         headers = {
@@ -26,42 +26,45 @@ class AuthClient(AuthGateway):
             "client_secret": self._config.client_secret,
         }
 
-        # 예외 처리
+        # Exception handling
         try:
             async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
                 response = await client.post(url=url, headers=headers, data=form_data)
         except httpx.TimeoutException as exc:
-            raise RuntimeError(f"타임아웃: {self._timeout_seconds}") from exc
+            raise RuntimeError(
+                f"[타임아웃 발생] 설정: {self._timeout_seconds}초, 내용: {exc}"
+            ) from exc
         except httpx.RequestError as exc:
-            raise RuntimeError(f"네트워크 연결 실패: {exc}") from exc
+            raise RuntimeError(f"[네트워크 연결 실패] 내용: {exc}") from exc
 
+        # Status code handling
         if response.status_code != 200:
             if response.status_code == 403:
-                hint = " -> 현재 Wi-Fi 공인 IPv4가 토스증권 WTS 허용 IP에 등록되어 있는지 확인"
+                hint = "토스증권 WTS 허용 IP 등록"
             elif response.status_code in (400, 401):
-                hint = " -> .env 파일의 TOSS_CLIENT_ID / TOSS_CLIENT_SECRET 값 확인"
+                hint = "TOSS_CLIENT_ID, TOSS_CLIENT_SECRET 확인"
             else:
-                hint = ""
+                hint = "기타, 토스증권 공식문서 확인"
 
             raise RuntimeError(
-                f"토큰 발급 실패 (HTTP {response.status_code}): {response.text}{hint}"
+                f"[요청 실패] 코드: {response.status_code}, 결과: {response.text}, 참고: {hint}"
             )
 
-        # 응답 처리
+        # Response body handling
         try:
             payload = response.json()
-        except ValueError as exc:
-            raise RuntimeError("JSON -> Dictionary 변환 실패: {exc}") from exc
+        except RuntimeError as exc:
+            raise RuntimeError(f"[파싱 실패] 내용: {exc}") from exc
 
-        access_token = payload.get("access_token")
+        token = payload.get("access_token")
         token_type = payload.get("token_type", "Bearer")
         expires_in = payload.get("expires_in", 86400)
 
-        if not access_token:
-            raise RuntimeError(f"불완전한 응답: {payload}")
+        if not token:
+            raise ValueError(f"불완전한 응답: {payload}")
 
-        return AccessToken(
-            access_token=str(access_token),
+        return Token(
+            token=str(token),
             token_type=str(token_type),
             expires_in=int(expires_in),
             issued_at=datetime.now(UTC),

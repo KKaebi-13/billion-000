@@ -10,14 +10,21 @@ class TossApiConfig:
     client_secret: str
     base_url: str
 
-    # 해당 객체를 화면에 출력할 때 파이썬이 호출하는 특수 메서드
     def __repr__(self) -> str:
-        return f"TossApiConfig(base_url='{self.base_url}')"
+        return (
+            "TossApiConfig("
+            f"client_id={self.conceal(self.client_id)}, "
+            f"client_secret={self.conceal(self.client_secret)}, "
+            f"base_url='{self.base_url}'"
+            ")"
+        )
+
+    # client_id와 client_secret은 민감 데이터이므로 글자 수만 출력
+    def conceal(self, sensitive_data: str) -> str:
+        return f"{len(sensitive_data)}자"
 
 
-def load_api_config() -> TossApiConfig:
-
-    # 프로젝트 루트 경로의 .env 파일을 찾고 내부의 KEY=VALUE 항목을 환경변수로 등록
+def load_toss_config() -> TossApiConfig:
     load_dotenv()
 
     client_id = os.getenv("TOSS_CLIENT_ID", "").strip()
@@ -28,12 +35,12 @@ def load_api_config() -> TossApiConfig:
         .rstrip("/")
     )
 
-    # 빈 값이거나 .env.example의 안내 문구인 경우, 오류를 발생시켜 실행 중지
+    # Validation
     if not client_id or client_id == "your_client_id_here":
-        raise ValueError("TOSS_CLIENT_ID가 비정상입니다.")
+        raise ValueError("[유효성 검증 실패] 변수: TOSS_CLIENT_ID")
 
     if not client_secret or client_secret == "your_client_secret_here":
-        raise ValueError("TOSS_CLIENT_SECRET이 비정상입니다.")
+        raise ValueError("[유효성 검증 실패] 변수: TOSS_CLIENT_SECRET")
 
     return TossApiConfig(
         client_id=client_id,
