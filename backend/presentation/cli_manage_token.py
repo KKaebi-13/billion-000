@@ -55,17 +55,17 @@ async def run_sprint_2_verification() -> None:
     print(f"    - 단일 인스턴스 여부: {manager_primary is manager_secondary}")
     print("-" * 64)
 
-    # ------------------------------------------------------------------
-    # [Step 3] 동시 요청(3회) 시 Lock으로 실제 발급 1회 보장 검증
-    # ------------------------------------------------------------------
+    # # ------------------------------------------------------------------
+    # # [Step 3] 동시 요청(3회) 시 Lock으로 실제 발급 1회 보장 검증
+    # # ------------------------------------------------------------------
     print("[3] 동시 3회 토큰 요청")
     token_a, token_b, token_c = await asyncio.gather(
-        manager_primary.get_valid_token(),
-        manager_secondary.get_valid_token(),
-        manager_primary.get_valid_token(),
+        manager_primary.get_valid_token(now=datetime.now(UTC)),
+        manager_secondary.get_valid_token(now=datetime.now(UTC)),
+        manager_primary.get_valid_token(now=datetime.now(UTC)),
     )
 
-    # 세 요청이 모두 똑같은 토큰을 공유받았는지 확인합니다.
+    # # 세 요청이 모두 똑같은 토큰을 공유받았는지 확인합니다.
     all_same = token_a.token == token_b.token == token_c.token
     print(f"    - 발급 토큰: {conceal(token_a.token)}")
     print(f"    - 발급 시각: {format_kst(token_a.issued_at)}")
@@ -74,11 +74,13 @@ async def run_sprint_2_verification() -> None:
     print(f"    - API 호출 횟수: {manager_primary.issue_count}회 (정상: 1회)")
     print("-" * 64)
 
-    # ------------------------------------------------------------------
-    # [Step 4] 발급 받은 토큰의 로컬 + 서버 유효성 검사
-    # ------------------------------------------------------------------
+    # # ------------------------------------------------------------------
+    # # [Step 4] 발급 받은 토큰의 로컬 + 서버 유효성 검사
+    # # ------------------------------------------------------------------
     print("[4] 토큰 유효성 검사 (로컬 + 서버)")
-    validation = await manager_primary.validate_current_token(check_remote=True)
+    validation = await manager_primary.validate_current_token(
+        checked_at=datetime.now(UTC), check_remote=True
+    )
     print(f"    - 최종 유효 여부: {validation.is_valid}")
     print(
         f"    - 로컬 유효·원격 유효: {validation.local_valid}·{validation.remote_valid}"
@@ -87,21 +89,20 @@ async def run_sprint_2_verification() -> None:
     print(f"    - 남은 시간: {validation.remaining_seconds}초")
     print("-" * 64)
 
-    # ------------------------------------------------------------------
-    # [Step 5] 기간 만료 시 자동 재발급 + 기존 토큰 무효화 증명
-    # ------------------------------------------------------------------
+    # # ------------------------------------------------------------------
+    # # [Step 5] 기간 만료 시 자동 재발급 + 기존 토큰 무효화 증명
+    # # ------------------------------------------------------------------
     print("[5] 기간 만료 상황 시뮬레이션 (+25시간 경과 가정) 및 자동 재발급 검증")
     simulated_future = datetime.now(UTC) + timedelta(hours=25)
 
     # 5-1. 미래 시각 기준으로 유효성 검사 수행
     expired_check = await manager_primary.validate_current_token(
-        check_remote=False,
-        now=simulated_future,
+        checked_at=simulated_future, check_remote=False
     )
     print(f"    - [만료 시점 검사] 유효 여부: {expired_check.is_valid}")
     print(f"    - [만료 시점 검사] 판정 사유: {expired_check.reason}")
 
-    # 5-2. 만료 시점(now=simulated_future)으로 get_valid_token()을 호출하면 자동으로 새 토큰을 재발급합니다.
+    # # 5-2. 만료 시점(now=simulated_future)으로 get_valid_token()을 호출하면 자동으로 새 토큰을 재발급합니다.
     old_token = token_a
     reissued_token = await manager_primary.get_valid_token(now=simulated_future)
     print(
@@ -112,8 +113,10 @@ async def run_sprint_2_verification() -> None:
         f"    - [자동 재발급] 누적 호출 수 : {manager_primary.issue_count}회 (정상: 2회)"
     )
 
-    # 5-3. 새로 재발급된 토큰은 현재 시점 원격 서버에서 유효(True), 직전 토큰은 폐기(False)되었는지 확인합니다.
-    new_validation = await manager_primary.validate_current_token(check_remote=True)
+    # # 5-3. 새로 재발급된 토큰은 현재 시점 원격 서버에서 유효(True), 직전 토큰은 폐기(False)되었는지 확인합니다.
+    new_validation = await manager_primary.validate_current_token(
+        checked_at=datetime.now(UTC), check_remote=True
+    )
     old_still_valid = await auth_client.verify_token_remotely(old_token)
     print(
         f"    - [신규 토큰] 원격 유효 여부: {new_validation.remote_valid} (정상: True)"

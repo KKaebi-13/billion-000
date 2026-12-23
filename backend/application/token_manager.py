@@ -51,8 +51,8 @@ class TokenManager:
 
     async def get_valid_token(
         self,
+        now: datetime,
         check_remote: bool = False,
-        now: datetime | None = None,
     ) -> Token:
         """
         항상 사용 가능한 토큰 반환

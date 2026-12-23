@@ -29,15 +29,9 @@ class ExternalApiError(BillionError):
 class ApiNetworkError(ExternalApiError):
     """통신 자체를 실패한 경우"""
 
-    def __init__(self, message: str, action: str) -> None:
-        super().__init__(message, action)
-
 
 class ApiAuthError(ExternalApiError):
     """통신 인증을 실패한 경우"""
-
-    def __init__(self, message: str, action: str) -> None:
-        super().__init__(message, action)
 
 
 class ApiResponseError(ExternalApiError):

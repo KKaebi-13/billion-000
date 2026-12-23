@@ -12,8 +12,8 @@ from backend.domain.gateways.auth_gateway import AuthGateway
 class TossAuthClient(AuthGateway):
     # 토스증권 OAuth 2.0 토큰 요청 엔드포인트
     TOKEN_ENDPOINT = "/oauth2/token"
-    # 발급 받은 토큰이 서버에서 정상 통과되는지 확인하기 위한 계좌 목록 조회 엔드포인트
-    VERIFY_ENDPOINT = "/api/v1/accounts"
+    # 발급 받은 토큰이 서버에서 정상 통과되는지 확인하기 위한 Market Data 조회 엔드포인트
+    VERIFY_ENDPOINT = "/api/v1/orderbook?symbol=005930"
 
     def __init__(self, config: TossApiConfig, timeout_seconds: float = 10.0) -> None:
         self._config = config
@@ -122,7 +122,7 @@ class TossAuthClient(AuthGateway):
             self._raise_http_error(response=response, action=self.VERIFY_ENDPOINT)
 
     def _raise_http_error(self, response: httpx.Response, action: str) -> NoReturn:
-        detail_message = response.text
+        detail_message = f"header: {response.headers}, body: {response.text}"
         error_code: str | None = None
 
         # 에러 본문이 JSON인 경우
