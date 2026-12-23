@@ -222,11 +222,14 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# --- Sprint 1-1 Security, macOS & VSCode Rules ---
+# --- [Custom] Security, macOS & VSCode Rules ---
 .env
 .env.*
 !.env.example
 .venv/
 .DS_Store
 .vscode/
+
+# --- [Custom] Unneccessary Files ---
+legacy/
 
