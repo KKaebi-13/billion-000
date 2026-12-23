@@ -13,27 +13,31 @@ class ConfigurationError(BillionError):
 class ExternalApiError(BillionError):
     """외부 API 연동 과정에서 발생하는 공통 예외 클래스"""
 
-    def __init__(self, message: str, status_code: int) -> None:
+    def __init__(
+        self,
+        message: str,
+        action: str,
+        status_code: int | None = None,
+        error_code: str | None = None,
+    ) -> None:
         super().__init__(message)
-        # HTTP status code 또는 custom status code
-        # Custom status code는 900 이상에서 정의
-        # - 900: 통신 자체 실패
-        # - 940: 통신 인증 실패
+        self.action = action
         self.status_code = status_code
+        self.error_code = error_code
 
 
 class ApiNetworkError(ExternalApiError):
     """통신 자체를 실패한 경우"""
 
-    def __init__(self, message: str) -> None:
-        super().__init__(message, 900)
+    def __init__(self, message: str, action: str) -> None:
+        super().__init__(message, action)
 
 
 class ApiAuthError(ExternalApiError):
     """통신 인증을 실패한 경우"""
 
-    def __init__(self, message: str) -> None:
-        super().__init__(message, 940)
+    def __init__(self, message: str, action: str) -> None:
+        super().__init__(message, action)
 
 
 class ApiResponseError(ExternalApiError):
