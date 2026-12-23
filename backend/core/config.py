@@ -18,8 +18,8 @@ class TossApiConfig:
     def __repr__(self) -> str:
         return (
             "TossApiConfig("
-            f"client_id={conceal(self.client_id)}, "
-            f"client_secret={conceal(self.client_secret)}, "
+            f"client_id='{conceal(self.client_id)}', "
+            f"client_secret='{conceal(self.client_secret)}', "
             f"base_url='{self.base_url}', "
             f"token_refresh_buffer_seconds={self.token_refresh_buffer_seconds}"
             ")"
