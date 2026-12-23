@@ -45,3 +45,21 @@ class Token:
             f"expires_at={self.expires_at.isoformat()}"
             ")"
         )
+
+
+@dataclass(frozen=True)
+class TokenValidationResult:
+    """로컬 및 서버 유효성 검사 결과를 담는 클래스"""
+
+    # 최종 유효 여부
+    is_valid: bool
+    # 로컬 유효 여부
+    local_valid: bool
+    # 서버 확인 결과(아직 검사를 수행하지 않은 경우 None)
+    remote_valid: bool | None
+    # 최종 판정이 내려진 사유
+    reason: str
+    # 검사 수행 시각
+    checked_at: datetime
+    # 검사 시점 기준 만료까지 남은 시간
+    remaining_seconds: int
