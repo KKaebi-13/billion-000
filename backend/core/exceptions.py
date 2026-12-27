@@ -1,9 +1,14 @@
 class BillionError(Exception):
     """billion-000 프로젝트에서 발생하는 최상위 예외 클래스"""
 
-    def __init__(self, message: str) -> None:
+    def __init__(
+        self,
+        message: str,
+        details: str = "",
+    ) -> None:
         super().__init__(message)
         self.message = message
+        self.details = details
 
 
 class ConfigurationError(BillionError):
@@ -16,14 +21,16 @@ class ExternalApiError(BillionError):
     def __init__(
         self,
         message: str,
-        action: str,
-        status_code: int | None = None,
-        error_code: str | None = None,
+        path: str,
+        status_code: int,
+        details: str = "",
+        server_message: str = "",
     ) -> None:
-        super().__init__(message)
-        self.action = action
+        super().__init__(message, details)
+        self.path = path
         self.status_code = status_code
-        self.error_code = error_code
+        # server에서 받아 온 에러 메시지 (cf. message: client에서 작성한 커스텀 에러 메시지)
+        self.server_message = server_message
 
 
 class ApiNetworkError(ExternalApiError):
@@ -35,4 +42,4 @@ class ApiAuthError(ExternalApiError):
 
 
 class ApiResponseError(ExternalApiError):
-    """통신 응답이 비정상인 경우"""
+    """통신 응답 처리를 실패한 경우"""
