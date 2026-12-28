@@ -15,6 +15,7 @@ class ConfigurationError(BillionError):
     """.env가 누락되었거나 잘못된 경우"""
 
 
+# TODO: 구조 다시 잡아보기
 class ExternalApiError(BillionError):
     """외부 API 연동 과정에서 발생하는 공통 예외 클래스"""
 

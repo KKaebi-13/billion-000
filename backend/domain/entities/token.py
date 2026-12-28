@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from backend.core.masking import conceal
+from backend.core.validation import is_blank
 
 
 @dataclass(frozen=True)
@@ -16,24 +17,27 @@ class Token:
     def expires_at(self) -> datetime:
         return self.issued_at + timedelta(seconds=self.expires_in)
 
-    def remaining_seconds(self, now: datetime) -> int:
-        """토큰 만료까지 남은 시간(이미 만료되었다면, 0) 반환"""
-        delta_seconds = int((self.expires_at - now).total_seconds())
+    @property
+    def authorization_header(self) -> str:
+        return f"{self.token_type} {self.token}"
+
+    def remaining_seconds(self, checks_at: datetime) -> int:
+        """토큰 만료까지 남은 시간(이미 만료된 경우, 0) 반환"""
+        delta_seconds = int((self.expires_at - checks_at).total_seconds())
         return max(0, delta_seconds)
 
-    def is_locally_valid(self, buffer_seconds: int, now: datetime) -> bool:
+    def is_locally_valid(
+        self, checks_at: datetime, refresh_buffer_seconds: int
+    ) -> bool:
         """
         Validation
         - 토큰이 빈 값인지
-        - 토큰이 만료되었거나 갱신 필요 시점인지
+        - 토큰이 갱신 대상인지
         """
-        if not self.token.strip():
+        if is_blank(self.token):
             return False
 
-        return self.remaining_seconds(now=now) > buffer_seconds
-
-    def authorization_header(self) -> str:
-        return f"{self.token_type} {self.token}"
+        return self.remaining_seconds(checks_at) > refresh_buffer_seconds
 
     def __repr__(self) -> str:
         return (
@@ -49,17 +53,17 @@ class Token:
 
 @dataclass(frozen=True)
 class TokenValidationResult:
-    """로컬 및 서버 유효성 검사 결과를 담는 클래스"""
+    """Validation 검사 결과를 담는 클래스"""
 
-    # 최종 유효 여부
+    # 최종 판정
     is_valid: bool
     # 로컬 유효 여부
     local_valid: bool
-    # 서버 확인 결과(아직 검사를 수행하지 않은 경우 None)
+    # 서버 확인 결과(아직 검사를 수행하지 않은 경우, None)
     remote_valid: bool | None
-    # 최종 판정이 내려진 사유
+    # 최종 판정의 근거
     reason: str
     # 검사 수행 시각
-    checked_at: datetime
-    # 검사 시점 기준 만료까지 남은 시간
+    checks_at: datetime
+    # 검사 시점부터 만료까지 남은 시간
     remaining_seconds: int

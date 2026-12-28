@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 from backend.core.exceptions import ConfigurationError
 from backend.core.masking import conceal
-from backend.core.validation import is_blank, is_defaults
+from backend.core.validation import is_defaults
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ def load_toss_api_config() -> TossApiConfig:
 
     if refresh_buffer_seconds < 60:
         raise ConfigurationError(
-            f"{refresh_buffer_key} should be over {refresh_buffer_defaults}"
+            f"{refresh_buffer_key} should be over {refresh_buffer_defaults}s."
         )
 
     return TossApiConfig(

@@ -1,6 +1,6 @@
 def is_blank(data: str) -> bool:
     """빈 문자열 여부 검증"""
-    return data.strip()
+    return data.strip() == ""
 
 
 def is_defaults(data: str, defaults: str) -> bool:

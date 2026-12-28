@@ -11,5 +11,5 @@ class AuthGateway(ABC):
 
     @abstractmethod
     async def verify_token_remotely(self, token: Token) -> bool:
-        """주어진 토큰이 외부 서버에서 유효하게 인증되면 True, 만료 또는 무효화되었으면 False"""
+        """발급 받은 토큰이 외부 서버에서 유효하게 인증되면 True, 만료 또는 무효화되었으면 False"""
         ...
